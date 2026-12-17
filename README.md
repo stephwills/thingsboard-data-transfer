@@ -2,8 +2,9 @@
 
 This is a Python script to download data from a Thingsboard device and upload it to another device using the API.
 
-The script should be used with caution! When uploading data, you want to ensure that you don't overwrite any existing data.
-Ensure you have the correct device IDs set and that the dates do not overlap.
+The script should be used with caution! It will check whether the time ranges overlap between the data you've downloaded and the existing data for the target device, which should raise an error. However, you should still be careful when writing data to ThingsBoard and ensure you have the correct device IDs set etc. 
+
+You can test the code by trying to write to a test device and commenting out the upload to see the downloaded data.
 
 *Note: this was put together quite quickly and will undergo some refining*
 

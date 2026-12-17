@@ -163,6 +163,42 @@ def upload_data(data, headers):
     print("Total records uploaded:", len(data))
 
 
+def check_for_overlapping_ts(data, headers):
+    """This function will check if the target device has any data within the time range of the downloaded data."""
+    timestamps_by_key = {} # {key: [list of timestamps], ...}
+
+    for row in data:
+        for key in row["values"]:
+            timestamps_by_key.setdefault(key, []).append(row["ts"])
+
+    url = (
+        f"{TB_URL}/api/plugins/telemetry/"
+        f"DEVICE/{DESTINATION_DEVICE_ID}/values/timeseries"
+    )
+
+    for key, timestamps in timestamps_by_key.items():
+        # See if the target device has data for that key between the max and min timestamps
+        response = requests.get(
+            url,
+            headers=headers,
+            params={
+                "keys": key,
+                "startTs": min(timestamps) - 1,
+                "endTs": max(timestamps) + 1,
+                "limit": 1,
+                "agg": "NONE",
+                "orderBy": "ASC",
+            },
+            timeout=60,
+        )
+        response.raise_for_status()
+
+        if response.json().get(key):
+            raise RuntimeError(
+                f"Upload stopped: destination key {key!r} has overlapping data."
+            )
+
+
 if __name__ == "__main__":
     token = login()
     print("Logged in")
@@ -185,6 +221,9 @@ if __name__ == "__main__":
 
     save_to_csv(data)
     print("Data saved to CSV: ", DOWNLOAD_FILE)
+
+    check_for_overlapping_ts(data, headers)
+    print("No overlapping timestamps found")
 
     upload_data(data, headers)
     print("Data uploaded to destination device")
